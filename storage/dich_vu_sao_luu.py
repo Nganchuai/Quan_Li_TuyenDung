@@ -49,6 +49,11 @@ class DichVuSaoLuu:
             with zipfile.ZipFile(muc_tieu, "w", compression=zipfile.ZIP_DEFLATED) as luu_tru:
                 for name in cac_tep:
                     luu_tru.write(os.path.join(self._du_lieu_dir, name), arcname=f"data/{name}")
+                thu_muc_cv = os.path.join(self._du_lieu_dir, "cv")  # kèm các tệp CV đã lưu
+                if os.path.isdir(thu_muc_cv):
+                    for name in sorted(os.listdir(thu_muc_cv)):
+                        if os.path.isfile(os.path.join(thu_muc_cv, name)):
+                            luu_tru.write(os.path.join(thu_muc_cv, name), arcname=f"data/cv/{name}")
         except OSError as exc:
             raise LoiLuuTru(f"Không tạo được bản sao lưu: {exc}") from exc
 
@@ -118,10 +123,14 @@ class DichVuSaoLuu:
             restored = 0
             try:
                 for info in members:
-                    name = os.path.basename(info.filename)
-                    if not name.endswith(".json"):
+                    name = os.path.basename(info.filename)  # basename: chặn đường dẫn "../" trong zip
+                    if info.filename.replace("\\", "/").startswith("data/cv/") and name:
+                        os.makedirs(os.path.join(self._du_lieu_dir, "cv"), exist_ok=True)
+                        muc_tieu = os.path.join(self._du_lieu_dir, "cv", name)
+                    elif name.endswith(".json"):
+                        muc_tieu = os.path.join(self._du_lieu_dir, name)
+                    else:
                         continue
-                    muc_tieu = os.path.join(self._du_lieu_dir, name)
                     with luu_tru.open(info) as nguon, open(muc_tieu, "wb") as dich_den:
                         dich_den.write(nguon.read())
                     restored += 1
