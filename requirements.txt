@@ -1,1 +1,10 @@
+# Thư viện chạy ứng dụng
+customtkinter>=5.2
+tkcalendar>=1.6.1
 requests>=2.31
+
+# Tùy chọn: chỉ cần khi mở rộng chức năng crawl HTML
+# beautifulsoup4>=4.12
+
+# Tùy chọn: chỉ cần khi đóng gói file .exe
+# pyinstaller>=6.0
