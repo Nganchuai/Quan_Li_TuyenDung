@@ -41,7 +41,7 @@ Nhóm trưởng xây **nền tảng chung** và **luồng tuyển dụng cốt l
 | | **Dữ liệu mẫu, lấy việc làm từ API** | `services/tao_du_lieu_mau.py`, `services/dich_vu_nhap_cong_viec.py` |
 
 
-**Phần giao diện (chia đều)**
+**Phần giao diện **
 
 | Thành viên | Màn hình | Yêu cầu đề tài đáp ứng |
 |---|---|---|
@@ -49,13 +49,7 @@ Nhóm trưởng xây **nền tảng chung** và **luồng tuyển dụng cốt l
 | **Hồ Minh Chiến** | Tab Vị trí, tab Ứng viên, **tab Phỏng vấn**, ô nhập có nhãn / chọn ngày | **DateEntry** (tkcalendar) |
 | **Nguyễn Thế Bảo** | **Tab Thống kê** và biểu đồ Canvas, tab Quản trị, cổng ứng tuyển, hộp thoại nhập việc làm, chủ đề màu và bảng dùng chung | **Canvas funnel chart** |
 
-**Báo cáo và trình bày**
 
-| Thành viên | Phần báo cáo | Khi demo |
-|---|---|---|
-| **Lưu Trọng Ngân** | Mở đầu, Chương 1, mục 2.1, 2.3; ghép báo cáo | Kiến trúc; luồng đăng nhập → phân quyền → tạo vị trí, giao việc → xử lý hồ sơ trên Pipeline |
-| **Hồ Minh Chiến** | Mục 2.2, 2.4 | Vị trí, ứng viên (kèm CV), đặt lịch và đánh giá phỏng vấn |
-| **Nguyễn Thế Bảo** | Mục 2.5, 2.6, Chương 3, Phụ lục | Thống kê, xuất báo cáo, sao lưu, lấy việc làm từ API, chạy kiểm thử |
 
 ## Quy ước commit
 
