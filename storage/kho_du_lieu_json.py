@@ -22,6 +22,8 @@ from utils.nhat_ky import lay_logger
 class KhoDuLieuJson:
     """Bọc một file JSON chứa danh sách bản ghi."""
 
+    so_lan_ghi = 0  # tăng sau mỗi lần ghi (mọi kho): giao diện biết dữ liệu đã đổi để làm mới tab
+
     def __init__(self, duong_dan_tep: str, name: str = "") -> None:
         self._tep_duong_dan = os.path.abspath(duong_dan_tep)
         self._ten = name or os.path.basename(duong_dan_tep)
@@ -93,6 +95,7 @@ class KhoDuLieuJson:
             raise LoiLuuTru(f"Dữ liệu ghi vào “{self._ten}” phải là một danh sách.")
 
         self._ensure_cha_dir()
+        KhoDuLieuJson.so_lan_ghi += 1
 
         if os.path.exists(self._tep_duong_dan):
             try:

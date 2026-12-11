@@ -169,7 +169,7 @@ class NguoiDung(ThucTheCoSo, ABC):
 
 
 class NguoiDungQuanTri(NguoiDung):
-    """Quản trị viên – toàn quyền."""
+    """Quản trị viên: lập vị trí, giao việc, xem toàn bộ dữ liệu, quản lý tài khoản và dữ liệu."""
 
     VAI_TRO = "admin"
 
@@ -178,7 +178,7 @@ class NguoiDungQuanTri(NguoiDung):
 
 
 class NguoiDungTuyenDung(NguoiDung):
-    """Nhân viên tuyển dụng – không được xóa, không quản lý tài khoản/backup/crawl."""
+    """Nhân viên tuyển dụng: xử lý hồ sơ, phỏng vấn trong phạm vi các vị trí được giao."""
 
     VAI_TRO = "recruiter"
 

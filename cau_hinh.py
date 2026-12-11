@@ -28,6 +28,9 @@ THU_MUC_DU_LIEU: str = os.path.join(THU_MUC_GOC, "data")
 THU_MUC_SAO_LUU: str = os.path.join(THU_MUC_DU_LIEU, "backup")
 THU_MUC_XUAT: str = os.path.join(THU_MUC_DU_LIEU, "exports")
 THU_MUC_NHAT_KY: str = os.path.join(THU_MUC_DU_LIEU, "logs")
+THU_MUC_CV: str = os.path.join(THU_MUC_DU_LIEU, "cv")  # bản sao CV ứng viên nộp
+CV_DUOI_HOP_LE: tuple[str, ...] = (".pdf", ".doc", ".docx")
+CV_DUNG_LUONG_TOI_DA_MB: int = 5
 TEP_NHAT_KY: str = os.path.join(THU_MUC_NHAT_KY, "activity.log")
 
 TEP_NGUOI_DUNG: str = os.path.join(THU_MUC_DU_LIEU, "users.json")
@@ -44,24 +47,28 @@ TEP_MAT_KHAU_QUAN_TRI: str = os.path.join(THU_MUC_DU_LIEU, "FIRST_RUN_ADMIN.txt"
 # --------------------------------------------------------------------------
 TIEU_DE_UNG_DUNG = "Hệ thống Quản lý Tuyển dụng"
 PHIEN_BAN_UNG_DUNG = "1.0.0"
-KICH_THUOC_CUA_SO = "1200x720"
-KICH_THUOC_TOI_THIEU = (1000, 620)
+KICH_THUOC_CUA_SO = "1320x760"
+KICH_THUOC_TOI_THIEU = (1150, 660)
 HO_CHU = "Segoe UI"
 CHU_CO_BAN = (HO_CHU, 10)
 CHU_DAM = (HO_CHU, 10, "bold")
 CHU_NHO = (HO_CHU, 9)
 CHU_TIEU_DE = (HO_CHU, 14, "bold")
 CHU_TIEU_DE_PHU = (HO_CHU, 11, "bold")
-MAU_CHINH = "#1F4E79"
-MAU_CHINH_NHAT = "#2E75B6"
-MAU_NEN = "#F4F6F8"
+MAU_CHINH = "#1E3A8A"
+MAU_CHINH_NHAT = "#2563EB"
+MAU_NEN = "#F1F5F9"
 MAU_THE = "#FFFFFF"
 MAU_THANH_CONG = "#1E8449"
 MAU_NGUY_HIEM = "#C0392B"
 MAU_CANH_BAO = "#B9770E"
-MAU_NHAT = "#7F8C8D"
+MAU_NHAT = "#64748B"
+# Thanh điều hướng bên trái (customtkinter)
+MAU_THANH_BEN = "#0F1E3D"
+MAU_THANH_BEN_HOVER = "#1E3A8A"
+MAU_VIEN = "#E2E8F0"
 KHOANG_CACH = 8
-CHIEU_CAO_DONG = 24
+CHIEU_CAO_DONG = 28
 THOI_LUONG_PHONG_VAN_PHUT = 60
 
 # Thời gian khóa tài khoản sau nhiều lần đăng nhập sai
@@ -75,7 +82,7 @@ GIOI_HAN_NHAP = 20
 
 def ap_dung_thu_muc_du_lieu(thu_muc_du_lieu: str) -> None:
     """Đổi thư mục dữ liệu (dùng cho tham số dòng lệnh ``--data-dir``)."""
-    global THU_MUC_DU_LIEU, THU_MUC_SAO_LUU, THU_MUC_XUAT, THU_MUC_NHAT_KY, TEP_NHAT_KY
+    global THU_MUC_DU_LIEU, THU_MUC_SAO_LUU, THU_MUC_XUAT, THU_MUC_NHAT_KY, TEP_NHAT_KY, THU_MUC_CV
     global TEP_NGUOI_DUNG, TEP_VI_TRI, TEP_UNG_VIEN
     global TEP_HO_SO, TEP_PHONG_VAN, TEP_CONG_VIEC_CRAWL, TEP_CONG_VIEC_OFFLINE
     global TEP_MAT_KHAU_QUAN_TRI
@@ -84,6 +91,7 @@ def ap_dung_thu_muc_du_lieu(thu_muc_du_lieu: str) -> None:
     THU_MUC_SAO_LUU = os.path.join(THU_MUC_DU_LIEU, "backup")
     THU_MUC_XUAT = os.path.join(THU_MUC_DU_LIEU, "exports")
     THU_MUC_NHAT_KY = os.path.join(THU_MUC_DU_LIEU, "logs")
+    THU_MUC_CV = os.path.join(THU_MUC_DU_LIEU, "cv")
     TEP_NHAT_KY = os.path.join(THU_MUC_NHAT_KY, "activity.log")
     TEP_NGUOI_DUNG = os.path.join(THU_MUC_DU_LIEU, "users.json")
     TEP_VI_TRI = os.path.join(THU_MUC_DU_LIEU, "positions.json")
@@ -97,5 +105,5 @@ def ap_dung_thu_muc_du_lieu(thu_muc_du_lieu: str) -> None:
 
 def dam_bao_thu_muc() -> None:
     """Tạo các thư mục cần thiết nếu chưa có."""
-    for path in (THU_MUC_DU_LIEU, THU_MUC_SAO_LUU, THU_MUC_XUAT, THU_MUC_NHAT_KY):
+    for path in (THU_MUC_DU_LIEU, THU_MUC_SAO_LUU, THU_MUC_XUAT, THU_MUC_NHAT_KY, THU_MUC_CV):
         os.makedirs(path, exist_ok=True)

@@ -7,9 +7,12 @@ from datetime import datetime, timedelta
 
 import cau_hinh
 from hang_so import (
+    POSITION_STATUS,
     DEFAULT_ADMIN_USERNAME,
     DEMO_PASSWORD,
+    NHAN_VIEN_MAU,
     PERMISSION_USER_MANAGE,
+    QUYEN_XEM_TAT_CA,
     ROLES,
     ROLE_LABELS,
 )
@@ -54,6 +57,17 @@ class QuanLiXacThuc(QuanLiCoSo):
 
     def co_quyen(self, quyen: str) -> bool:
         return bool(self._hien_tai_nguoi_dung and self._hien_tai_nguoi_dung.co_quyen(quyen))
+
+    def ten_pham_vi(self) -> str | None:
+        """Nhân viên → tên đăng nhập (chỉ xem phần được giao); admin/chưa đăng nhập → ``None``."""
+        nguoi_dung = self._hien_tai_nguoi_dung
+        if nguoi_dung is None or nguoi_dung.co_quyen(QUYEN_XEM_TAT_CA):
+            return None
+        return nguoi_dung.ten_dang_nhap
+
+    def cac_nhan_vien_tuyen_dung(self) -> list[NguoiDung]:
+        """Tài khoản nhân viên đang hoạt động – dùng để giao vị trí."""
+        return [muc for muc in self._cac_muc if not muc.la_quan_tri and muc.hoat_dong]
 
     def yeu_cau(self, quyen: str) -> None:
         if self._hien_tai_nguoi_dung is None:
@@ -240,6 +254,7 @@ class QuanLiXacThuc(QuanLiCoSo):
             return nguoi_dung
         if nguoi_dung.vai_tro == "admin" and vai_tro != "admin" and self._dem_hoat_dong_admins() <= 1:
             raise LoiNghiepVu("Hệ thống cần ít nhất một quản trị viên đang hoạt động.")
+        self._kiem_tra_con_phu_trach(nguoi_dung, "đổi vai trò")
 
         muc_tieu_class = NguoiDungQuanTri if vai_tro == "admin" else NguoiDungTuyenDung
         da_chuyen_doi = muc_tieu_class(
@@ -269,6 +284,8 @@ class QuanLiXacThuc(QuanLiCoSo):
             raise LoiNghiepVu("Không thể tự khóa tài khoản đang đăng nhập.")
         if nguoi_dung.la_quan_tri and not hoat_dong and self._dem_hoat_dong_admins() <= 1:
             raise LoiNghiepVu("Hệ thống cần ít nhất một quản trị viên đang hoạt động.")
+        if not hoat_dong:
+            self._kiem_tra_con_phu_trach(nguoi_dung, "khóa")
         nguoi_dung.hoat_dong = hoat_dong
         self._luu()
         ghi_nhat_ky(
@@ -282,20 +299,39 @@ class QuanLiXacThuc(QuanLiCoSo):
     def cac_nguoi_dung(self) -> list[NguoiDung]:
         return sorted(self._cac_muc, key=lambda muc: (muc.vai_tro, muc.ten_dang_nhap))
 
+    def gan_quan_li_vi_tri(self, quan_li_vi_tri) -> None:
+        self._vi_tri_quan_li = quan_li_vi_tri
+
+    def _kiem_tra_con_phu_trach(self, nguoi_dung: NguoiDung, hanh_dong: str) -> None:
+        """Nhân viên còn vị trí chưa đóng thì phải giao lại trước, tránh vị trí 'mồ côi'."""
+        quan_li = getattr(self, "_vi_tri_quan_li", None)
+        if quan_li is None:
+            return
+        con = [
+            vi_tri.id for vi_tri in quan_li._cac_muc
+            if vi_tri.nguoi_phu_trach == nguoi_dung.ten_dang_nhap
+            and vi_tri.trang_thai != POSITION_STATUS[2]
+        ]
+        if con:
+            raise LoiNghiepVu(
+                f"Không thể {hanh_dong} “{nguoi_dung.ten_dang_nhap}”: đang phụ trách "
+                f"{len(con)} vị trí chưa đóng ({', '.join(con)}). "
+                "Hãy giao các vị trí này cho nhân viên khác ở tab Vị trí trước."
+            )
+
     def dem_quan_tri(self) -> int:
         return len([nguoi_dung for nguoi_dung in self._cac_muc if nguoi_dung.la_quan_tri])
 
     def _dem_hoat_dong_admins(self) -> int:
         return len([nguoi_dung for nguoi_dung in self._cac_muc if nguoi_dung.la_quan_tri and nguoi_dung.hoat_dong])
 
-    def dam_bao_nguoi_dung_demo(self, count: int = 2) -> list[NguoiDung]:
-        """Tạo tài khoản recruiter mẫu (mật khẩu Demo@12345 – chỉ dùng cho demo)."""
+    def dam_bao_nguoi_dung_demo(self) -> list[NguoiDung]:
+        """Tạo các tài khoản recruiter mẫu trong NHAN_VIEN_MAU (mật khẩu Demo@12345 – chỉ dùng cho demo)."""
         da_tao = []
-        for index in range(1, count + 1):
-            ten_dang_nhap = f"hr{index:02d}"
+        for ten_dang_nhap, ho_ten in NHAN_VIEN_MAU:
             if self.tim(ten_dang_nhap) is not None:
                 continue
-            nguoi_dung = NguoiDungTuyenDung(ten_dang_nhap=ten_dang_nhap, ho_ten=f"Nhân viên tuyển dụng {index}")
+            nguoi_dung = NguoiDungTuyenDung(ten_dang_nhap=ten_dang_nhap, ho_ten=ho_ten)
             nguoi_dung.dat_mat_khau(DEMO_PASSWORD)
             self._cac_muc.append(nguoi_dung)
             da_tao.append(nguoi_dung)
@@ -316,6 +352,7 @@ class QuanLiXacThuc(QuanLiCoSo):
             raise LoiNghiepVu("Không thể xóa tài khoản đang đăng nhập.")
         if nguoi_dung.la_quan_tri and self._dem_hoat_dong_admins() <= 1:
             raise LoiNghiepVu("Không thể xóa quản trị viên cuối cùng của hệ thống.")
+        self._kiem_tra_con_phu_trach(nguoi_dung, "xóa")
         try:
             super().delete(nguoi_dung.ten_dang_nhap)
         except LoiKhongTimThay:  # pragma: no cover - phòng hờ

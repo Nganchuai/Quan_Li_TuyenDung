@@ -50,6 +50,7 @@ class NguCanhUngDung:
         )
 
         self.cac_vi_tri.gan_quan_li_ho_so(self.cac_ho_so)
+        self.xac_thuc.gan_quan_li_vi_tri(self.cac_vi_tri)
         self.cac_ung_vien.gan_quan_li_ho_so(self.cac_ho_so)
         self.cac_ho_so.gan_quan_li_phong_van(self.cac_phong_van)
 

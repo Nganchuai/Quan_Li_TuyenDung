@@ -103,6 +103,7 @@ PERMISSION_APPLICATION_CREATE = "application.create"
 PERMISSION_APPLICATION_ADVANCE = "application.advance"
 PERMISSION_APPLICATION_REJECT = "application.reject"
 PERMISSION_APPLICATION_REOPEN = "application.reopen"
+PERMISSION_APPLICATION_DELETE = "application.delete"
 PERMISSION_INTERVIEW_MANAGE = "interview.manage"
 PERMISSION_EVALUATION_MANAGE = "evaluation.manage"
 QUYEN_XUAT_BAO_CAO = "report.export"
@@ -112,32 +113,53 @@ QUYEN_NHAP_CONG_VIEC = "job.import"
 QUYEN_QUAN_LI_SAO_LUU = "backup.manage"
 PERMISSION_USER_MANAGE = "user.manage"
 
+# Xem toàn bộ dữ liệu; thiếu quyền này thì chỉ thấy vị trí được giao và hồ sơ thuộc vị trí đó.
+QUYEN_XEM_TAT_CA = "data.view_all"
+
+# Nhân viên tuyển dụng: xử lý hồ sơ trong phạm vi các vị trí được giao.
 RECRUITER_PERMISSIONS: frozenset[str] = frozenset({
-    PERMISSION_POSITION_CREATE,
-    PERMISSION_POSITION_EDIT,
     PERMISSION_CANDIDATE_CREATE,
     PERMISSION_CANDIDATE_EDIT,
+    PERMISSION_CANDIDATE_DELETE,
     PERMISSION_APPLICATION_CREATE,
     PERMISSION_APPLICATION_ADVANCE,
     PERMISSION_APPLICATION_REJECT,
+    PERMISSION_APPLICATION_DELETE,
     PERMISSION_INTERVIEW_MANAGE,
     PERMISSION_EVALUATION_MANAGE,
     QUYEN_XUAT_BAO_CAO,
     QUYEN_XEM_THONG_KE,
 })
 
-ADMIN_PERMISSIONS: frozenset[str] = RECRUITER_PERMISSIONS | frozenset({
+# Quản trị viên (giám đốc): lập yêu cầu tuyển dụng, giao việc, giám sát toàn bộ,
+# quản lý tài khoản/dữ liệu. Không trực tiếp chuyển vòng, phỏng vấn hay đánh giá.
+ADMIN_PERMISSIONS: frozenset[str] = frozenset({
+    PERMISSION_POSITION_CREATE,
+    PERMISSION_POSITION_EDIT,
     PERMISSION_POSITION_DELETE,
+    PERMISSION_CANDIDATE_CREATE,
+    PERMISSION_CANDIDATE_EDIT,
     PERMISSION_CANDIDATE_DELETE,
+    PERMISSION_APPLICATION_CREATE,
     PERMISSION_APPLICATION_REOPEN,
+    PERMISSION_APPLICATION_DELETE,
+    QUYEN_XUAT_BAO_CAO,
+    QUYEN_XEM_THONG_KE,
     PERMISSION_SAMPLE_GENERATE,
     QUYEN_NHAP_CONG_VIEC,
     QUYEN_QUAN_LI_SAO_LUU,
     PERMISSION_USER_MANAGE,
+    QUYEN_XEM_TAT_CA,
 })
 
 DEFAULT_ADMIN_USERNAME = "admin"
 DEMO_PASSWORD = "Demo@12345"  # chỉ dùng cho tài khoản mẫu, ghi rõ trong README
+# Nhân viên tuyển dụng mẫu: (tên đăng nhập, họ tên). Họ tên cũng là tên người phỏng vấn.
+NHAN_VIEN_MAU = (
+    ("hr01", "Lưu Trọng Ngân"),
+    ("hr02", "Hồ Minh Chiến"),
+    ("hr03", "Nguyễn Thế Bảo"),
+)
 
 # --------------------------------------------------------------------------
 # Lịch phỏng vấn

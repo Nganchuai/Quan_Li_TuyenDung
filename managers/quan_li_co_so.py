@@ -35,10 +35,35 @@ class QuanLiCoSo(ABC):
 
     @property
     def items(self) -> list:
-        return list(self._cac_muc)
+        """Bản ghi người dùng hiện tại được xem (đã lọc theo phạm vi)."""
+        loc = self._bo_loc()
+        if loc is None:
+            return list(self._cac_muc)
+        return [muc for muc in self._cac_muc if loc(muc)]
 
     def __len__(self) -> int:
-        return len(self._cac_muc)
+        return len(self.items)
+
+    # ------------------------------------------------------------------
+    # Phạm vi dữ liệu: nhân viên tuyển dụng chỉ thấy phần việc được giao
+    # ------------------------------------------------------------------
+    def _ten_pham_vi(self) -> str | None:
+        """Tên đăng nhập cần giới hạn phạm vi, hoặc ``None`` nếu được xem tất cả."""
+        ham = getattr(self._xac_thuc, "ten_pham_vi", None)
+        return ham() if ham else None
+
+    def _bo_loc(self):
+        """Hàm ``muc -> bool`` lọc theo phạm vi; ``None`` = không giới hạn. Lớp con ghi đè."""
+        return None
+
+    def kiem_tra_pham_vi(self, muc) -> None:
+        """Chặn thao tác trên bản ghi nằm ngoài phạm vi được giao."""
+        loc = self._bo_loc()
+        if loc is not None and not loc(muc):
+            raise TuChoiQuyen(
+                f"{self.NHAN_THUC_THE.capitalize()} “{muc.id}” không thuộc phạm vi được giao "
+                "cho bạn. Liên hệ quản trị viên nếu cần xử lý."
+            )
 
     # ------------------------------------------------------------------
     def load(self) -> list:
@@ -114,9 +139,13 @@ class QuanLiCoSo(ABC):
         self._ghi_log("THÊM", muc)
         return muc
 
-    def them_nhieu(self, items: list) -> list:
-        """Thêm nhiều bản ghi và chỉ ghi file một lần (dùng cho dữ liệu mẫu)."""
-        self._yeu_cau(self.QUYEN_TAO)
+    def them_nhieu(self, items: list, he_thong: bool = False) -> list:
+        """Thêm nhiều bản ghi và chỉ ghi file một lần (dùng cho dữ liệu mẫu).
+
+        ``he_thong=True``: bộ sinh dữ liệu mẫu đã tự kiểm tra quyền ``sample.generate``.
+        """
+        if not he_thong:
+            self._yeu_cau(self.QUYEN_TAO)
         staged = list(self._cac_muc)
         existing_ids = {muc.id for muc in staged}
         added = []
@@ -178,7 +207,7 @@ class QuanLiCoSo(ABC):
     def search(self, **criteria) -> list:
         """Tìm kiếm theo nhiều tiêu chí (so khớp chứa, không phân biệt dấu/hoa thường)."""
         cac_ket_qua = []
-        for muc in self._cac_muc:
+        for muc in self.items:
             if self._matches(muc, criteria):
                 cac_ket_qua.append(muc)
         return cac_ket_qua
