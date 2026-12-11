@@ -29,6 +29,28 @@ class QuanLiThongKe:
         self._cac_phong_van = quan_li_phong_van
 
     # ------------------------------------------------------------------
+    def tien_do_nhan_vien(self, cac_nhan_vien) -> list[dict]:
+        """Tiến độ từng nhân viên tuyển dụng (dành cho Quản trị viên)."""
+        dem_pv: dict[str, int] = {}
+        for muc in (self._cac_phong_van.sap_toi(7) if self._cac_phong_van is not None else []):
+            dem_pv[muc.ho_so_id] = dem_pv.get(muc.ho_so_id, 0) + 1
+        ket_qua = []
+        for nhan_vien in cac_nhan_vien:
+            cac_vi_tri = [v for v in self._cac_vi_tri.items if v.nguoi_phu_trach == nhan_vien.ten_dang_nhap]
+            ids = {v.id for v in cac_vi_tri}
+            cac_ho_so = [h for h in self._cac_ho_so.items if h.vi_tri_id in ids]
+            ket_qua.append({
+                "username": nhan_vien.ten_dang_nhap,
+                "name": nhan_vien.ho_ten,
+                "positions": len(cac_vi_tri),
+                "in_progress": sum(1 for h in cac_ho_so if not h.da_ket_thuc),
+                "hired": sum(1 for h in cac_ho_so if h.trang_thai == "Đã tuyển"),
+                "target": sum(v.so_luong for v in cac_vi_tri),
+                "upcoming": sum(dem_pv.get(h.id, 0) for h in cac_ho_so),
+            })
+        return ket_qua
+
+    # ------------------------------------------------------------------
     def _loc_apps(
         self,
         vi_tri_id: str = "",
@@ -165,15 +187,13 @@ class QuanLiThongKe:
         )
 
     # ------------------------------------------------------------------
-    def thong_ke_vong(self) -> dict:
-        """Tỷ lệ đạt của các vòng phỏng vấn đã có đánh giá."""
+    def thong_ke_vong(self, vi_tri_id: str = "") -> dict:
+        """Tỷ lệ đạt của các vòng phỏng vấn đã có đánh giá (lọc theo vị trí nếu có)."""
         if self._cac_phong_van is None:
             return {"total": 0, "passed": 0, "failed": 0, "rate": 0.0}
-        evaluated = [
-            phong_van
-            for phong_van in self._cac_phong_van.items
-            if phong_van.danh_gia is not None
-        ]
+        nguon = (self._cac_phong_van.theo_vi_tri(vi_tri_id) if vi_tri_id
+                 else self._cac_phong_van.items)
+        evaluated = [phong_van for phong_van in nguon if phong_van.danh_gia is not None]
         passed = len(
             [muc for muc in evaluated if muc.danh_gia.result == RESULT_PASS]
         )
