@@ -30,6 +30,7 @@ Nhóm trưởng xây **nền tảng chung** và **luồng tuyển dụng cốt l
 | | **Lưu trữ JSON an toàn** | `storage/kho_du_lieu_json.py` |
 | | **Đăng nhập, phân quyền 2 vai trò, phạm vi dữ liệu**, băm mật khẩu, khóa sau 5 lần sai | `models/nguoi_dung.py`, `managers/quan_li_xac_thuc.py`, `utils/bao_mat.py` |
 | | **Pipeline tuyển dụng:** 6 giai đoạn, chuyển vòng khi Đạt, loại, mở lại, xóa hồ sơ, không tuyển vượt số lượng | `models/ho_so_ung_tuyen.py`, `managers/quan_li_ho_so.py` |
+| | **Kiểm thử (51 bài) và tài liệu** | `kiem_thu.py`, `README.md`, `HUONG_DAN_SU_DUNG.md` |
 | **Hồ Minh Chiến** | **Quản lý vị trí:** thêm/sửa/xóa, giao nhân viên phụ trách, tự đóng khi hết hạn | `models/vi_tri.py`, `managers/quan_li_vi_tri.py` |
 | | **Quản lý ứng viên:** thêm/sửa/xóa, tìm kiếm, chống trùng, **regex email và số điện thoại**, lưu CV | `models/ung_vien.py`, `managers/quan_li_ung_vien.py`, `utils/kiem_tra_du_lieu.py` |
 | | **Phỏng vấn & đánh giá:** đặt/dời/hủy lịch đúng vòng, người phỏng vấn là nhân viên phụ trách, chống trùng giờ, chấm điểm | `models/phong_van.py`, `models/danh_gia.py`, `managers/quan_li_phong_van.py` |
@@ -38,7 +39,7 @@ Nhóm trưởng xây **nền tảng chung** và **luồng tuyển dụng cốt l
 | | **Xuất báo cáo** CSV / JSON / TXT | `services/dich_vu_bao_cao.py` |
 | | **Sao lưu – khôi phục, nhật ký hoạt động, thông tin hệ thống** | `storage/dich_vu_sao_luu.py`, `utils/nhat_ky.py`, `utils/thong_tin_he_thong.py` |
 | | **Dữ liệu mẫu, lấy việc làm từ API** | `services/tao_du_lieu_mau.py`, `services/dich_vu_nhap_cong_viec.py` |
-| | **Kiểm thử (51 bài) và tài liệu** | `kiem_thu.py`, `README.md`, `HUONG_DAN_SU_DUNG.md` |
+
 
 **Phần giao diện (chia đều)**
 
