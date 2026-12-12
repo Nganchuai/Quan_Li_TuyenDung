@@ -10,7 +10,7 @@ from hang_so import (
 )
 from managers.quan_li_co_so import QuanLiCoSo
 from models.vi_tri import ViTri
-from utils.ngoai_le import LoiNghiepVu
+from utils.ngoai_le import LoiKiemTra, LoiNghiepVu
 from utils.kiem_tra_du_lieu import chuan_hoa_van_ban
 
 
@@ -26,15 +26,56 @@ class QuanLiViTri(QuanLiCoSo):
         super().__init__(kho, xac_thuc)
         self._ho_so_quan_li = None
 
+    # ------------------------------------------------------------------
+    # Giao vị trí cho nhân viên tuyển dụng
+    # ------------------------------------------------------------------
+    def _kiem_tra_nguoi_phu_trach(self, vi_tri: ViTri) -> None:
+        """Người phụ trách phải là nhân viên tuyển dụng đang hoạt động (hoặc để trống)."""
+        if not vi_tri.nguoi_phu_trach or self._xac_thuc is None:
+            return
+        hop_le = {muc.ten_dang_nhap for muc in self._xac_thuc.cac_nhan_vien_tuyen_dung()}
+        if vi_tri.nguoi_phu_trach not in hop_le:
+            raise LoiKiemTra(
+                f"“{vi_tri.nguoi_phu_trach}” không phải nhân viên tuyển dụng đang hoạt động."
+            )
+
+    def add(self, muc, he_thong: bool = False):
+        self._kiem_tra_nguoi_phu_trach(muc)
+        return super().add(muc, he_thong=he_thong)
+
+    def update(self, muc, he_thong: bool = False):
+        self._kiem_tra_nguoi_phu_trach(muc)
+        ket_qua = super().update(muc, he_thong=he_thong)
+        phong_van = getattr(self._ho_so_quan_li, "_phong_van_quan_li", None)
+        if phong_van is not None:
+            phong_van.dong_bo_nguoi_phong_van(muc.id)
+        return ket_qua
+
+    def giao_viec(self, vi_tri_id: str, ten_dang_nhap: str) -> ViTri:
+        """Giao (hoặc chuyển) vị trí cho nhân viên; ``""`` = bỏ giao."""
+        self._yeu_cau(self.QUYEN_SUA)
+        vi_tri = self.get(vi_tri_id)
+        vi_tri.nguoi_phu_trach = (ten_dang_nhap or "").strip().lower()
+        return self.update(vi_tri)
+
+    def chua_giao(self) -> list[ViTri]:
+        return [vi_tri for vi_tri in self.items if not vi_tri.nguoi_phu_trach]
+
     def gan_quan_li_ho_so(self, quan_li_ho_so) -> None:
         self._ho_so_quan_li = quan_li_ho_so
 
     # ------------------------------------------------------------------
+    def _bo_loc(self):
+        ten = self._ten_pham_vi()
+        if ten is None:
+            return None
+        return lambda vi_tri: vi_tri.nguoi_phu_trach == ten
+
     def mo_vi_tri(self) -> list[ViTri]:
-        return [vi_tri for vi_tri in self._cac_muc if vi_tri.dang_mo()]
+        return [vi_tri for vi_tri in self.items if vi_tri.dang_mo()]
 
     def cac_phong_ban(self) -> list[str]:
-        return sorted({vi_tri.phong_ban for vi_tri in self._cac_muc if vi_tri.phong_ban})
+        return sorted({vi_tri.phong_ban for vi_tri in self.items if vi_tri.phong_ban})
 
     def filter(
         self,
@@ -46,7 +87,7 @@ class QuanLiViTri(QuanLiCoSo):
         """Lọc theo từ khóa + phòng ban + trạng thái (F07)."""
         needle = chuan_hoa_van_ban(tu_khoa)
         cac_ket_qua = []
-        for vi_tri in self._cac_muc:
+        for vi_tri in self.items:
             if needle:
                 haystack = chuan_hoa_van_ban(
                     f"{vi_tri.title} {vi_tri.phong_ban} {vi_tri.id} "

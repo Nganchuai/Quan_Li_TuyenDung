@@ -7,6 +7,7 @@ from datetime import date, datetime
 from hang_so import (
     INTERVIEW_STATUS_CANCELLED,
     INTERVIEW_STATUS_DONE,
+    INTERVIEW_ROUNDS,
     INTERVIEW_STATUS_SCHEDULED,
     INTERVIEW_TYPE_ONLINE,
     MAX_SCORE,
@@ -45,25 +46,38 @@ class QuanLiPhongVan(QuanLiCoSo):
     def gan_quan_li_ho_so(self, quan_li_ho_so) -> None:
         self._ho_so_quan_li = quan_li_ho_so
 
+    def _bo_loc(self):
+        if self._ten_pham_vi() is None or self._ho_so_quan_li is None:
+            return None
+        cac_ho_so = {ho_so.id for ho_so in self._ho_so_quan_li.items}
+        return lambda phong_van: phong_van.ho_so_id in cac_ho_so
+
+    def _kiem_tra_pham_vi_ho_so(self, ho_so_id: str) -> None:
+        if self._ho_so_quan_li is not None:
+            self._ho_so_quan_li.kiem_tra_pham_vi(self._ho_so_quan_li.get(ho_so_id))
+
     # ------------------------------------------------------------------
     def lich(
         self,
         ho_so_id: str,
         ten_vong: str,
         when,
-        nguoi_phong_van: str,
         kind: str = INTERVIEW_TYPE_ONLINE,
         link_hop: str = "",
         phong: str = "",
         dia_chi: str = "",
         ghi_chu: str = "",
     ) -> PhongVan:
-        """Đặt lịch phỏng vấn mới, có kiểm tra quá khứ và trùng lịch."""
+        """Đặt lịch phỏng vấn mới, có kiểm tra quá khứ và trùng lịch.
+
+        Người phỏng vấn luôn là nhân viên phụ trách vị trí của hồ sơ (không nhập tay).
+        """
         self._yeu_cau(PERMISSION_INTERVIEW_MANAGE)
         if self._ho_so_quan_li is None:
             raise LoiNghiepVu("Hệ thống chưa nạp dữ liệu hồ sơ ứng tuyển.")
 
         ho_so = self._ho_so_quan_li.get(ho_so_id)
+        self._ho_so_quan_li.kiem_tra_pham_vi(ho_so)
         if ho_so.da_ket_thuc:
             raise LoiNghiepVu(
                 f"Hồ sơ {ho_so.id} đã kết thúc ({ho_so.trang_thai}), "
@@ -80,8 +94,24 @@ class QuanLiPhongVan(QuanLiCoSo):
         ten_vong = (ten_vong or ho_so.giai_doan).strip()
         if ten_vong not in STAGES:
             raise LoiKiemTra(f"Vòng phỏng vấn không hợp lệ: “{ten_vong}”.")
-        if not (nguoi_phong_van or "").strip():
-            raise LoiKiemTra("Vui lòng nhập người phỏng vấn.")
+        # Chỉ phỏng vấn đúng vòng hiện tại: không bỏ qua Sàng lọc / vòng 1.
+        if ho_so.giai_doan not in INTERVIEW_ROUNDS:
+            raise LoiNghiepVu(
+                f"Hồ sơ {ho_so.id} đang ở giai đoạn “{ho_so.giai_doan}”, không có vòng phỏng vấn. "
+                f"Các vòng phỏng vấn: {', '.join(INTERVIEW_ROUNDS)} "
+                "(hồ sơ mới cần chuyển sang “Sàng lọc hồ sơ” trên tab Pipeline trước)."
+            )
+        if ten_vong != ho_so.giai_doan:
+            raise LoiNghiepVu(
+                f"Hồ sơ {ho_so.id} đang ở vòng “{ho_so.giai_doan}”, chỉ đặt lịch được cho vòng này "
+                f"(không đặt “{ten_vong}”)."
+            )
+        nguoi_phong_van = self.ten_nguoi_phong_van(ho_so.id)
+        if not nguoi_phong_van:
+            raise LoiNghiepVu(
+                f"Vị trí {ho_so.vi_tri_id} chưa giao cho nhân viên tuyển dụng nào nên chưa có "
+                "người phỏng vấn. Quản trị viên cần giao vị trí trước."
+            )
 
         self._kiem_tra_duplicate_vong(ho_so.id, ten_vong)
 
@@ -108,6 +138,7 @@ class QuanLiPhongVan(QuanLiCoSo):
         """Dời lịch sang thời điểm khác."""
         self._yeu_cau(PERMISSION_INTERVIEW_MANAGE)
         phong_van = self.get(phong_van_id)
+        self._kiem_tra_pham_vi_ho_so(phong_van.ho_so_id)
         if phong_van.la_da_huy:
             raise LoiNghiepVu("Lịch phỏng vấn này đã bị hủy, không thể dời.")
         if phong_van.trang_thai == INTERVIEW_STATUS_DONE:
@@ -133,6 +164,7 @@ class QuanLiPhongVan(QuanLiCoSo):
         """Hủy một buổi phỏng vấn."""
         self._yeu_cau(PERMISSION_INTERVIEW_MANAGE)
         phong_van = self.get(phong_van_id)
+        self._kiem_tra_pham_vi_ho_so(phong_van.ho_so_id)
         if phong_van.la_da_huy:
             raise LoiNghiepVu("Lịch này đã được hủy trước đó.")
         phong_van.trang_thai = INTERVIEW_STATUS_CANCELLED
@@ -153,8 +185,21 @@ class QuanLiPhongVan(QuanLiCoSo):
         """Lưu đánh giá; tự cập nhật kết quả vòng và loại hồ sơ nếu Không đạt."""
         self._yeu_cau(PERMISSION_EVALUATION_MANAGE)
         phong_van = self.get(phong_van_id)
+        self._kiem_tra_pham_vi_ho_so(phong_van.ho_so_id)
         if phong_van.la_da_huy:
             raise LoiNghiepVu("Lịch phỏng vấn đã bị hủy, không thể nhập đánh giá.")
+        if phong_van.when and phong_van.when > datetime.now():
+            raise LoiNghiepVu(
+                f"Buổi phỏng vấn {phong_van.id} chưa diễn ra "
+                f"({thoi_gian_sang_chuoi(phong_van.when)}), chưa thể nhập đánh giá."
+            )
+        ho_so = self._ho_so_quan_li.get(phong_van.ho_so_id) if self._ho_so_quan_li else None
+        if ho_so is not None and not ho_so.da_ket_thuc and ho_so.giai_doan != phong_van.ten_vong:
+            # Đánh giá vòng cũ sẽ ghi nhầm kết quả sang vòng hiện tại của hồ sơ.
+            raise LoiNghiepVu(
+                f"Hồ sơ {ho_so.id} đã sang vòng “{ho_so.giai_doan}”; không sửa được đánh giá "
+                f"của vòng “{phong_van.ten_vong}” nữa."
+            )
 
         diem_gia_tri = doc_so_thap(diem, "Điểm đánh giá", MIN_SCORE, MAX_SCORE)
         if result not in (RESULT_PASS, RESULT_FAIL):
@@ -232,7 +277,7 @@ class QuanLiPhongVan(QuanLiCoSo):
 
         needle = (tu_khoa or "").strip().lower()
         cac_ket_qua = []
-        for phong_van in self._cac_muc:
+        for phong_van in self.items:
             if vi_tri_ung_dung_ids is not None and phong_van.ho_so_id not in vi_tri_ung_dung_ids:
                 continue
             if phong_van.when:
@@ -253,9 +298,18 @@ class QuanLiPhongVan(QuanLiCoSo):
         return sorted(
             (
                 muc
-                for muc in self._cac_muc
+                for muc in self.items
                 if muc.when and now <= muc.when <= limit and not muc.la_da_huy
             ),
+            key=lambda muc: muc.when,
+        )
+
+    def hom_nay(self) -> list[PhongVan]:
+        """Lịch chưa hủy, chưa đánh giá trong ngày hôm nay (theo phạm vi người dùng)."""
+        hom_nay = date.today()
+        return sorted(
+            (muc for muc in self.items
+             if muc.when and muc.when.date() == hom_nay and not muc.la_da_huy and not muc.danh_gia),
             key=lambda muc: muc.when,
         )
 
@@ -263,9 +317,48 @@ class QuanLiPhongVan(QuanLiCoSo):
         cac_ten = {muc.nguoi_phong_van for muc in self._cac_muc if muc.nguoi_phong_van}
         return sorted(cac_ten)
 
+    def ten_nguoi_phong_van(self, ho_so_id: str) -> str:
+        """Họ tên nhân viên phụ trách vị trí của hồ sơ; "" nếu vị trí chưa giao."""
+        ho_so = self._ho_so_quan_li.tim(ho_so_id) if self._ho_so_quan_li else None
+        quan_li_vi_tri = getattr(self._ho_so_quan_li, "_vi_tri_quan_li", None)
+        vi_tri = quan_li_vi_tri.tim(ho_so.vi_tri_id) if ho_so and quan_li_vi_tri else None
+        if vi_tri is None or not vi_tri.nguoi_phu_trach:
+            return ""
+        nguoi_dung = self._xac_thuc.tim(vi_tri.nguoi_phu_trach) if self._xac_thuc else None
+        return nguoi_dung.ten_hien_thi if nguoi_dung else ""
+
+    def dong_bo_nguoi_phong_van(self, vi_tri_id: str) -> int:
+        """Vị trí đổi người phụ trách: các lịch chưa diễn ra chuyển sang người mới."""
+        thay_doi = 0
+        for phong_van in self.theo_vi_tri(vi_tri_id):
+            if phong_van.la_da_huy or phong_van.danh_gia is not None:
+                continue  # lịch đã hủy/đã đánh giá giữ nguyên người đã phỏng vấn
+            ten = self.ten_nguoi_phong_van(phong_van.ho_so_id)
+            if ten and phong_van.nguoi_phong_van != ten:
+                phong_van.nguoi_phong_van = ten
+                thay_doi += 1
+        if thay_doi:
+            self._luu()
+        return thay_doi
+
     # ------------------------------------------------------------------
+    def _ung_vien_cua(self, ho_so_id: str) -> str:
+        ho_so = self._ho_so_quan_li.tim(ho_so_id) if self._ho_so_quan_li else None
+        return ho_so.ung_vien_id if ho_so else ""
+
     def _kiem_tra_conflict(self, phong_van: PhongVan) -> None:
+        ung_vien_id = self._ung_vien_cua(phong_van.ho_so_id)
         for existing in self._cac_muc:
+            if (
+                ung_vien_id
+                and existing.trung_gio(phong_van)
+                and self._ung_vien_cua(existing.ho_so_id) == ung_vien_id
+            ):
+                raise LoiNghiepVu(
+                    "Trùng lịch: ứng viên này đã có buổi phỏng vấn khác lúc "
+                    f"{thoi_gian_sang_chuoi(existing.when)} (mã {existing.id}).\n"
+                    "Vui lòng chọn giờ khác."
+                )
             if existing.trung(phong_van):
                 raise LoiNghiepVu(
                     "Trùng lịch: người phỏng vấn "
