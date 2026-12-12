@@ -28,10 +28,13 @@ class ViTri(ThucTheCoSo):
         trang_thai: str = POSITION_STATUS_OPEN,
         mo_ta: str = "",
         so_nam_kinh_nghiem_toi_thieu: int = 0,
+        nguoi_phu_trach: str = "",
         ma_thuc_the: str = "",
         tao_luc: str = "",
     ) -> None:
         super().__init__(ma_thuc_the, tao_luc)
+        # Tên đăng nhập của nhân viên tuyển dụng được giao xử lý vị trí ("" = chưa giao).
+        self.nguoi_phu_trach = (nguoi_phu_trach or "").strip().lower()
         self._tieu_de = ""
         self._phong_ban = ""
         self._so_luong = 1
@@ -216,6 +219,7 @@ class ViTri(ThucTheCoSo):
             "deadline": self._han_chot.isoformat() if self._han_chot else None,
             "status": self._trang_thai,
             "description": self._mo_ta,
+            "recruiter": self.nguoi_phu_trach,
             "created_at": self._da_tao_at,
         }
 
@@ -237,6 +241,7 @@ class ViTri(ThucTheCoSo):
             trang_thai=cls._str(du_lieu, "status", POSITION_STATUS_OPEN),
             mo_ta=str(du_lieu.get("description") or ""),
             so_nam_kinh_nghiem_toi_thieu=cls._int(du_lieu.get("min_experience_years"), 0),
+            nguoi_phu_trach=str(du_lieu.get("recruiter") or ""),
             ma_thuc_the=cls._str(du_lieu, "id"),
             tao_luc=cls._str(du_lieu, "created_at"),
         )

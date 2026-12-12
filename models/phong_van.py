@@ -136,13 +136,19 @@ class PhongVan(ThucTheCoSo, ABC):
         """Kiểm tra trùng khung giờ với cùng người phỏng vấn."""
         if not isinstance(khac, PhongVan):
             return False
+        if self._nguoi_phong_van.strip().lower() != khac._nguoi_phong_van.strip().lower():
+            return False
+        return self.trung_gio(khac, thoi_luong_phut)
+
+    def trung_gio(self, khac: "PhongVan", thoi_luong_phut: int | None = None) -> bool:
+        """Hai buổi (chưa hủy) có khung giờ giao nhau, bất kể người phỏng vấn."""
+        if not isinstance(khac, PhongVan):
+            return False
         if khac is self or khac.id == self.id:
             return False
         if not self._when or not khac._when:
             return False
         if self.la_da_huy or khac.la_da_huy:
-            return False
-        if self._nguoi_phong_van.strip().lower() != khac._nguoi_phong_van.strip().lower():
             return False
         thoi_luong = timedelta(
             minutes=thoi_luong_phut or cau_hinh.THOI_LUONG_PHONG_VAN_PHUT
